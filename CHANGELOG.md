@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The worker delegates routing, 404 and error handling to `Azera\Core\Kernel`.**
+  `dispatch()` no longer matches and dispatches inline, so a not-found response, a
+  405 with `Allow`, and an exception answered as a 500 behave exactly as they do under
+  FPM or Volucer. `dd()` in halt mode still passes through and is rendered by the
+  worker loop.
+- **The `$notFoundHandler` constructor argument is now
+  `NotFoundHandlerInterface|null`**, not `callable|null`. It remains only as a test
+  override; applications should register the handler on `AppContext`.
+
 ## [0.4.2] - 2026-11-16
 
 First tagged release. Version numbers follow `sailantis/azera-framework`.

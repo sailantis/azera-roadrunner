@@ -6,13 +6,13 @@ namespace Azera\RR\Http;
 
 use Azera\AppContext;
 use Azera\Core\Dispatcher;
+use Azera\Core\Kernel;
+use Azera\Core\NotFoundHandlerInterface;
 use Azera\Core\Router;
 use Azera\Http\Request as AzeraRequest;
-use Azera\Http\Response as AzeraResponse;
 use Azera\RR\Http\WorkerSession;
 use Azera\RR\Http\Adapter\PsrToAzeraRequest;
 use Clarity\Debug\DumpHaltException;
-use Closure;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Response;
 use Psr\Http\Message\ResponseInterface as PsrResponseInterface;
@@ -32,16 +32,17 @@ use Throwable;
 final class RoadRunnerHttpWorker
 {
     /**
-     * @param callable(string $path, string $method): AzeraResponse|null $notFoundHandler
-     *        Optional callback invoked when no route matches. Return an Azera
-     *        response to send it, or null to fall back to a plain 404.
+     * @param PSR7Worker|null                $psr7   Created lazily from the environment when omitted.
+     * @param NotFoundHandlerInterface|null  $notFound Overrides the context's 404 policy; the
+     *                                                application normally registers one on the
+     *                                                context instead.
      */
     public function __construct(
         private AppContext $context,
         private Router $router,
         private Dispatcher $dispatcher,
         private ?PSR7Worker $psr7 = null,
-        private ?Closure $notFoundHandler = null,
+        private ?NotFoundHandlerInterface $notFoundHandler = null,
         private readonly WorkerSession $session = new WorkerSession(),
     ) {
         $this->psr7 = $psr7;
@@ -130,25 +131,13 @@ final class RoadRunnerHttpWorker
         $_COOKIE = PsrToAzeraRequest::cookies($request);
         $this->session->begin($_COOKIE);
 
-        $path   = $azeraRequest->path();
-        $method = $azeraRequest->method();
-
-        $route = $this->router->match($path, $method);
-
-        if ($route === null) {
-            if ($this->notFoundHandler) {
-                $response = ($this->notFoundHandler)($path, $method);
-                if ($response === null) {
-                    $response = AzeraResponse::status(404);
-                } elseif (!$response instanceof AzeraResponse) {
-                    throw new \RuntimeException('NotFound handler must return an Azera\Http\Response or null.');
-                }
-            } else {
-                $response = AzeraResponse::status(404);
-            }
-        } else {
-            $response = $this->dispatcher->dispatch($route);
-        }
+        // The Kernel owns routing, the 404/405 distinction, the application's
+        // 404 policy and the error boundary, so this worker and the FPM entry
+        // point answer the same request the same way. Anything that escapes
+        // here is a failure of the worker itself, and run() still catches it to
+        // keep the process alive.
+        $response = (new Kernel($this->context, $this->router, $this->dispatcher, $this->notFoundHandler))
+            ->handle($azeraRequest);
 
         return new Response(
             $response->getStatus(),
