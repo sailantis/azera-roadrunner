@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-02
+
 ### Changed
 
 - **The worker delegates routing, 404 and error handling to `Azera\Core\Kernel`.**

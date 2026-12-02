@@ -14,12 +14,12 @@
     }
   ],
   "repositories": [
-    { "type": "path", "url": "../azera-framework" },
-    { "type": "path", "url": "../clarity-engine" }
+    { "type": "path", "url": "../azera-framework", "canonical": false },
+    { "type": "path", "url": "../clarity-engine", "canonical": false }
   ],
   "require": {
     "php": ">=8.2",
-    "sailantis/azera-framework": "^0.4.1 || dev-main",
+    "sailantis/azera-framework": "^0.7 || dev-main",
     "spiral/roadrunner": "^2025.1",
     "spiral/roadrunner-http": "^3.5",
     "spiral/roadrunner-grpc": "^3.0",
