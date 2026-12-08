@@ -46,7 +46,10 @@ final class RoadRunnerHttpWorker
         private readonly WorkerSession $session = new WorkerSession(),
     ) {
         $this->psr7 = $psr7;
+        $this->kernel = new Kernel($this->context, $this->router, $this->dispatcher, $this->notFoundHandler);
     }
+
+    private Kernel $kernel;
 
     /**
      * Lazily create the PSR-7 worker from the RoadRunner environment.
@@ -136,8 +139,7 @@ final class RoadRunnerHttpWorker
         // point answer the same request the same way. Anything that escapes
         // here is a failure of the worker itself, and run() still catches it to
         // keep the process alive.
-        $response = (new Kernel($this->context, $this->router, $this->dispatcher, $this->notFoundHandler))
-            ->handle($azeraRequest);
+        $response = $this->kernel->handle($azeraRequest);
 
         return new Response(
             $response->getStatus(),
