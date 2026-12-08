@@ -67,9 +67,15 @@ worker does not enable it.
 
 ### HTTP worker
 
-Each incoming PSR-7 request is translated to an Azera `Request` (`Azera\RR\Http\Adapter\PsrToAzeraRequest`),
-matched through the router, dispatched through the controller/middleware pipeline, and the resulting Azera
-`Response` is translated back to PSR-7 (`Azera\RR\Http\Adapter\AzeraToPsrResponse`) and sent.
+Each PSR-7 request is converted to an Azera `Request` by
+`Azera\RR\Http\Adapter\PsrToAzeraRequest` and passed to
+`Azera\Core\Kernel::handle()`. The resulting Azera `Response` is converted back
+to PSR-7 by `Azera\RR\Http\Adapter\AzeraToPsrResponse` and sent.
+
+The FPM entry point uses the same Kernel, so both deployments share routing,
+404/405 handling, the application's 404 policy, and exception handling. The
+worker provides its own router and dispatcher and reads the response through its
+getters instead of calling `send()`, since the worker SAPI has no output channel.
 
 ### gRPC worker
 
